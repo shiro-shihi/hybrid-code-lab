@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hybrid Code Lab — QR × Barcode</title>
+<style>
+:root{--ink:#111619;--sub:#5b6369;--line:#d9dfdf;--bg:#f2f4f3;--paper:#fff;--accent:#0a6555;--pale:#e7f3ed}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1160px;margin:auto;padding:28px 28px 56px}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:18px;gap:10px}
+.wordmark{font-size:17px;letter-spacing:-.03em;font-weight:800}.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--accent);border:1px solid #b8d5ca;padding:4px 9px;border-radius:100px;background:#f3faf7}
+.hero{padding:32px 0 23px}h1{font-size:clamp(30px,6vw,50px);letter-spacing:-.065em;margin:0 0 8px;line-height:1.15}h1 span{color:var(--accent)}.hero p{margin:0;color:var(--sub);max-width:730px}
+main{display:grid;grid-template-columns:370px minmax(0,1fr);gap:20px;align-items:start}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.heading{display:flex;justify-content:space-between;align-items:center;padding:19px 21px;border-bottom:1px solid var(--line);gap:12px}
+.heading h2{font-size:17px;margin:0;letter-spacing:-.02em}.heading span{color:var(--sub);font-size:12px;font-family:ui-monospace,monospace}
+.fields{padding:18px 21px}label{display:block;font-size:13px;margin:0 0 6px;font-weight:650}input,select{width:100%;background:#fbfcfc;border:1px solid #c6cecc;border-radius:5px;padding:10px;font:inherit;color:var(--ink);min-width:0}
+input:focus,select:focus{outline:2px solid #98cec0;outline-offset:1px}
+.field{margin-bottom:17px}.hint{font-size:11px;color:var(--sub);margin:5px 0 0}
+.twocol{display:grid;grid-template-columns:1.2fr 1fr;gap:12px}
+button{font:inherit;font-weight:650;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:5px;cursor:pointer;padding:9px 14px}
+button:hover{background:#eef3f1}button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button:disabled{opacity:.5;cursor:wait}
+button.primary{background:var(--accent);border-color:var(--accent);color:white;width:100%;padding:11px}
+button.primary:hover{background:#084e42}.presets{display:flex;gap:8px;margin-top:12px}.presets button{font-size:12px;padding:6px 9px;flex:1}
+#state{margin:13px 0 0;font-size:12px;color:var(--accent);min-height:20px}#state.error{color:#a02d21}
+.resultbody{padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:20px;align-items:start}
+.preview{min-width:0}.codeframe{aspect-ratio:1;background:white;border:1px solid var(--line);display:grid;place-items:center;position:relative;overflow:hidden;padding:9px}
+canvas{display:block;max-width:100%;max-height:100%;width:100%;height:auto;image-rendering:pixelated}
+#overlay{position:absolute;inset:9px;width:calc(100% - 18px);height:calc(100% - 18px);pointer-events:none;display:none}
+.buttons{display:flex;gap:8px;margin-top:12px}.buttons button{flex:1;font-size:12px}.tog{display:flex;gap:7px;align-items:center;margin:11px 0 0;font-size:12px;color:var(--sub);font-weight:500}.tog input{width:15px}
+.readouts{display:grid;gap:12px}.readout{border-top:2px solid var(--accent);background:#f5f8f7;padding:12px 10px;min-width:0}.readout small{display:block;font-weight:700;font-size:11px;color:var(--accent);letter-spacing:.05em}.readout strong{font-size:13px;display:block;overflow-wrap:anywhere;line-height:1.45;margin-top:6px}.readout.mono strong{font-family:ui-monospace,monospace;font-size:15px}
+.note{font-size:11px;color:var(--sub);margin:0;line-height:1.65}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line)}
+.metric{padding:14px 15px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}.metric:nth-child(3n){border-right:0}.metric:nth-last-child(-n+3){border-bottom:0}.metric small{display:block;font-size:11px;color:var(--sub)}.metric strong{font-size:20px;font-family:ui-monospace,monospace;font-weight:600;letter-spacing:-.04em}
+.info{margin-top:20px;display:grid;grid-template-columns:1fr 1fr;gap:20px}.info>div{padding:20px;background:#fff;border:1px solid var(--line);border-radius:8px}.info h3{font-size:15px;margin:0 0 9px}.info p,.info li{font-size:13px;color:var(--sub)}.info p{margin:7px 0}.info ol{padding-left:19px;margin:0}
+.warn{margin-top:20px;border-left:3px solid #af8754;background:#fbf7ef;padding:14px 16px;font-size:12px;color:#664a24}.warn strong{font-size:13px}
+footer{font-size:11px;color:var(--sub);padding-top:24px}
+@media(max-width:950px){main{grid-template-columns:315px minmax(0,1fr)}.resultbody{grid-template-columns:1fr}.readouts{grid-template-columns:1fr 1fr}.readouts .note{grid-column:1/-1}}
+@media(max-width:680px){.wrap{padding:18px 14px 35px}.hero{padding-top:25px}main,.info{grid-template-columns:1fr;gap:14px}.resultbody{grid-template-columns:minmax(0,1fr);padding:14px}.metrics .metric{padding:10px}.metric strong{font-size:17px}header{padding-bottom:12px}.heading{padding:15px}}
+</style></head>
+<body><div class="wrap">
+<header><div class="wordmark">Hybrid Code Lab <span style="font-weight:400;color:#84908a">/ experiment 01</span></div><span class="tag">LOCAL · NO SERVER</span></header>
+<section class="hero"><h1>1つの模様、<span>2つの規格。</span></h1><p>QRコードと一次元バーコードを重ねるのではなく、双方の読み取り条件を同時に満たす白黒パターンを計算します。</p></section>
+<main>
+<section class="panel"><div class="heading"><h2>コードを作成</h2><span>01 / INPUT</span></div><div class="fields">
+<form id="form">
+<div class="field"><label for="payload">QRコードの内容</label><input id="payload" value="https://example.com/" maxlength="200" required autocomplete="off" spellcheck="false"><p class="hint">URL推奨・最大200 UTF-8バイト</p></div>
+<div class="field"><label for="type">一次元バーコードの方式</label><select id="type"><option value="code128">Code 128-C（数字）</option><option value="ean13">EAN-13（JAN形式）</option></select></div>
+<div class="field"><label for="digits">バーコードの内容</label><input id="digits" value="123456" inputmode="numeric" maxlength="16" required autocomplete="off"><p class="hint" id="digitsHint">2〜16桁、偶数桁の数字</p></div>
+<div class="twocol"><div class="field"><label for="height">縞模様の高さ</label><select id="height"><option value="8">8 modules</option><option value="10">10 modules</option><option value="12">12 modules</option><option value="14" selected>14 modules</option><option value="16">16 modules</option><option value="18">18 modules</option><option value="20">20 modules</option></select></div>
+<div class="field"><label for="level">誤り訂正レベル</label><select id="level"><option>L</option><option selected>M</option><option>Q</option><option>H</option></select></div></div>
+<button class="primary" type="submit" id="make">ハイブリッドコードを生成</button>
+</form><div class="presets"><button id="preset128">Code 128 試験例</button><button id="presetEAN">EAN-13 試験例</button></div><p id="state" aria-live="polite"></p>
+</div></section>
+<section class="panel"><div class="heading"><h2>生成結果</h2><span id="badge">02 / OUTPUT</span></div>
+<div class="resultbody">
+<div class="preview"><div class="codeframe"><canvas id="code" aria-label="生成されたハイブリッドコード"></canvas><svg id="overlay" preserveAspectRatio="none" aria-hidden="true"><rect id="highlight" fill="none" stroke="#e35036" stroke-width="0.7" stroke-dasharray="2 1"/></svg></div>
+<label class="tog"><input id="show" type="checkbox">バーコード領域を強調（表示のみ）</label>
+<div class="buttons"><button id="png">↓ PNG</button><button id="svg">↓ SVG</button><button id="json">↓ JSON</button></div>
+</div>
+<div class="readouts"><div class="readout"><small>QR CODE / 期待値</small><strong id="qrtext">—</strong></div><div class="readout mono"><small id="barlabel">CODE 128 / 期待値</small><strong id="bartext">—</strong></div><p class="note" id="verification">生成時に制約一致とRS符号を検査します。<br>スキャンは対応リーダーでお試しください。</p><p class="note" id="extra"></p></div>
+</div>
+<div class="metrics"><div class="metric"><small>QR version</small><strong id="version">—</strong></div><div class="metric"><small>モジュール数</small><strong id="size">—</strong></div><div class="metric"><small>生成時間</small><strong id="time">—</strong></div><div class="metric"><small>白黒の制約数</small><strong id="constraints">—</strong></div><div class="metric"><small>GF(2) 方程式の階数合計</small><strong id="rank">—</strong></div><div class="metric"><small>変更パディング語数</small><strong id="pads">—</strong></div></div>
+</section></main>
+<div class="info"><div><h3>QR とバーコードを同じ座標に</h3><ol><li>Code 128またはEAN-13の幅パターンを生成。</li><li>QRの機能パターンを避け、バーコードの帯を配置。</li><li>QRのデータ／誤り訂正語を連立方程式として解く。</li><li>通常のQR配置順序とマスクで完成コードを生成。</li></ol></div><div><h3>検証済みの2パターン</h3><p>付属のPNG試験例は、ZBarとZXing-C++の両方で、画像全体からQRと一次元バーコードの2つを検出できた。ブラウザ生成結果も同じアルゴリズムを使用。</p><p>PNGは1モジュール8px、SVGはベクター画像。ハイライトはエクスポートに含まれません。</p></div></div>
+<div class="warn"><strong>実験的な互換性について</strong><br>QR本体のパディング語を意図的に標準の交互パターンから変更しています。そのため完全なISO/IEC規格準拠ではありません。RS誤り訂正語は全ブロックで再計算しますが、非標準パディングを拒否するリーダーもあり得ます。印刷、実機のスマホ、レーザースキャナー、GS1品質検査は未検証です。本番の商品ラベルや決済用途には使用しないでください。</div>
+<footer>Hybrid Code Lab · Offline prototype · QR Code is a registered trademark of DENSO WAVE INC.</footer>
+</div>
+<script>
+/* CORE */
+</script>
+<script>
+const $=id=>document.getElementById(id);
+let current=null;
+function changeType(reset=true){
+ const e=$('type').value==='ean13';$('digitsHint').textContent=e?'12桁ならチェックデジットを自動計算／13桁は検証':'2〜16桁、偶数桁の数字';$('digits').maxLength=e?13:16;
+ if(reset){$('digits').value=e?'490123456789':'123456';$('height').value=e?'16':'14';}
+}
+function draw(r){
+ const N=r.n+8,S=8,c=$('code');c.width=c.height=N*S;const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#000';
+ for(let y=0;y<r.n;y++)for(let x=0;x<r.n;x++)if(r.matrix[y][x])ctx.fillRect((x+4)*S,(y+4)*S,S,S);
+ $('overlay').setAttribute('viewBox','0 0 '+N+' '+N);const {x,y,w,h}=r.region;for(const [k,v] of Object.entries({x:x+4,y:y+4,width:w,height:h}))$('highlight').setAttribute(k,v);
+ $('qrtext').textContent=r.payload;$('barlabel').textContent=r.bar.type==='ean13'?'EAN-13 / 期待値':'CODE 128 / 期待値';$('bartext').textContent=r.bar.value;
+ $('version').textContent='v'+r.version+'-'+r.level;$('size').textContent=r.n+'×'+r.n;$('time').textContent=r.ms+' ms';$('constraints').textContent=r.constraints.toLocaleString('ja-JP');$('rank').textContent=r.rank.toLocaleString('ja-JP');$('pads').textContent=r.changedPads.toLocaleString('ja-JP');
+ $('badge').textContent='MASK '+r.mask+' · '+r.rsBlocks+' RS BLOCKS';
+ const verified=r.payload==='https://example.com/'&&r.level==='M'&&((r.bar.type==='ean13'&&r.bar.value==='4901234567894'&&r.region.h===16)||(r.bar.type==='code128'&&r.bar.value==='123456'&&r.region.h===14));
+ $('verification').textContent=verified?'この試験例はZBar・ZXing-C++で両方式の読み取りを確認済み。':'制約がすべて一致し、RS符号を再計算しました。新しい入力については実機での読み取りを確認してください。';
+ $('extra').textContent='帯の高さ '+r.region.h+' modules／幅 '+r.region.w+' modules（左右の余白込み）';
+}
+function run(){
+ $('make').disabled=true;$('state').className='';$('state').textContent='白黒パターンを計算中…';
+ setTimeout(()=>{try{const r=generate({payload:$('payload').value,type:$('type').value,barcode:$('digits').value,height:Number($('height').value),level:$('level').value});current=r;draw(r);$('state').textContent='✓ 生成完了：全制約一致、RS符号を再計算。';}catch(e){$('state').className='error';$('state').textContent=e.message;}finally{$('make').disabled=false;}},30);
+}
+$('form').addEventListener('submit',e=>{e.preventDefault();run();});$('type').addEventListener('change',()=>changeType());
+function preset(t){$('type').value=t;changeType();$('payload').value='https://example.com/';$('level').value='M';run();}
+$('preset128').onclick=()=>preset('code128');$('presetEAN').onclick=()=>preset('ean13');
+$('show').onchange=()=>{$('overlay').style.display=$('show').checked?'block':'none';};
+function download(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);}
+$('png').onclick=()=>{if(current)$('code').toBlob(b=>download('hybrid-'+current.bar.type+'.png',b),'image/png')};
+$('svg').onclick=()=>{if(!current)return;const r=current,N=r.n+8,parts=[];for(let y=0;y<r.n;y++)for(let x=0;x<r.n;x++)if(r.matrix[y][x])parts.push('M'+(x+4)+' '+(y+4)+'h1v1h-1z');download('hybrid-'+r.bar.type+'.svg',new Blob(['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+N+' '+N+'" shape-rendering="crispEdges"><rect width="'+N+'" height="'+N+'" fill="white"/><path d="'+parts.join('')+'" fill="black"/></svg>'],{type:'image/svg+xml'}));};
+$('json').onclick=()=>{if(current)download('hybrid-'+current.bar.type+'.json',new Blob([JSON.stringify(current,null,2)],{type:'application/json'}));};
+run();
+</script>
+</body></html>

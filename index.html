@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hybrid Code Lab — QR × Barcode</title>
+<style>
+:root{--ink:#111619;--sub:#5b6369;--line:#d9dfdf;--bg:#f2f4f3;--paper:#fff;--accent:#0a6555;--pale:#e7f3ed}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1160px;margin:auto;padding:28px 28px 56px}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:18px;gap:10px}
+.wordmark{font-size:17px;letter-spacing:-.03em;font-weight:800}.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--accent);border:1px solid #b8d5ca;padding:4px 9px;border-radius:100px;background:#f3faf7}
+.hero{padding:32px 0 23px}h1{font-size:clamp(30px,6vw,50px);letter-spacing:-.065em;margin:0 0 8px;line-height:1.15}h1 span{color:var(--accent)}.hero p{margin:0;color:var(--sub);max-width:730px}
+main{display:grid;grid-template-columns:370px minmax(0,1fr);gap:20px;align-items:start}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.heading{display:flex;justify-content:space-between;align-items:center;padding:19px 21px;border-bottom:1px solid var(--line);gap:12px}
+.heading h2{font-size:17px;margin:0;letter-spacing:-.02em}.heading span{color:var(--sub);font-size:12px;font-family:ui-monospace,monospace}
+.fields{padding:18px 21px}label{display:block;font-size:13px;margin:0 0 6px;font-weight:650}input,select{width:100%;background:#fbfcfc;border:1px solid #c6cecc;border-radius:5px;padding:10px;font:inherit;color:var(--ink);min-width:0}
+input:focus,select:focus{outline:2px solid #98cec0;outline-offset:1px}
+.field{margin-bottom:17px}.hint{font-size:11px;color:var(--sub);margin:5px 0 0}
+.twocol{display:grid;grid-template-columns:1.2fr 1fr;gap:12px}
+button{font:inherit;font-weight:650;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:5px;cursor:pointer;padding:9px 14px}
+button:hover{background:#eef3f1}button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button:disabled{opacity:.5;cursor:wait}
+button.primary{background:var(--accent);border-color:var(--accent);color:white;width:100%;padding:11px}
+button.primary:hover{background:#084e42}.presets{display:flex;gap:8px;margin-top:12px}.presets button{font-size:12px;padding:6px 9px;flex:1}
+#state{margin:13px 0 0;font-size:12px;color:var(--accent);min-height:20px}#state.error{color:#a02d21}
+.resultbody{padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:20px;align-items:start}
+.preview{min-width:0}.codeframe{aspect-ratio:1;background:white;border:1px solid var(--line);display:grid;place-items:center;position:relative;overflow:hidden;padding:9px}
+canvas{display:block;max-width:100%;max-height:100%;width:100%;height:auto;image-rendering:pixelated}
+#overlay{position:absolute;inset:9px;width:calc(100% - 18px);height:calc(100% - 18px);pointer-events:none;display:none}
+.buttons{display:flex;gap:8px;margin-top:12px}.buttons button{flex:1;font-size:12px}.tog{display:flex;gap:7px;align-items:center;margin:11px 0 0;font-size:12px;color:var(--sub);font-weight:500}.tog input{width:15px}
+.readouts{display:grid;gap:12px}.readout{border-top:2px solid var(--accent);background:#f5f8f7;padding:12px 10px;min-width:0}.readout small{display:block;font-weight:700;font-size:11px;color:var(--accent);letter-spacing:.05em}.readout strong{font-size:13px;display:block;overflow-wrap:anywhere;line-height:1.45;margin-top:6px}.readout.mono strong{font-family:ui-monospace,monospace;font-size:15px}
+.note{font-size:11px;color:var(--sub);margin:0;line-height:1.65}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line)}
+.metric{padding:14px 15px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}.metric:nth-child(3n){border-right:0}.metric:nth-last-child(-n+3){border-bottom:0}.metric small{display:block;font-size:11px;color:var(--sub)}.metric strong{font-size:20px;font-family:ui-monospace,monospace;font-weight:600;letter-spacing:-.04em}
+.info{margin-top:20px;display:grid;grid-template-columns:1fr 1fr;gap:20px}.info>div{padding:20px;background:#fff;border:1px solid var(--line);border-radius:8px}.info h3{font-size:15px;margin:0 0 9px}.info p,.info li{font-size:13px;color:var(--sub)}.info p{margin:7px 0}.info ol{padding-left:19px;margin:0}
+.warn{margin-top:20px;border-left:3px solid #af8754;background:#fbf7ef;padding:14px 16px;font-size:12px;color:#664a24}.warn strong{font-size:13px}
+footer{font-size:11px;color:var(--sub);padding-top:24px}
+@media(max-width:950px){main{grid-template-columns:315px minmax(0,1fr)}.resultbody{grid-template-columns:1fr}.readouts{grid-template-columns:1fr 1fr}.readouts .note{grid-column:1/-1}}
+@media(max-width:680px){.wrap{padding:18px 14px 35px}.hero{padding-top:25px}main,.info{grid-template-columns:1fr;gap:14px}.resultbody{grid-template-columns:minmax(0,1fr);padding:14px}.metrics .metric{padding:10px}.metric strong{font-size:17px}header{padding-bottom:12px}.heading{padding:15px}}
+</style></head>
+<body><div class="wrap">
+<header><div class="wordmark">Hybrid Code Lab <span style="font-weight:400;color:#84908a">/ experiment 01</span></div><span class="tag">LOCAL · NO SERVER</span></header>
+<section class="hero"><h1>1つの模様、<span>2つの規格。</span></h1><p>QRコードと一次元バーコードを重ねるのではなく、双方の読み取り条件を同時に満たす白黒パターンを計算します。</p></section>
+<main>
+<section class="panel"><div class="heading"><h2>コードを作成</h2><span>01 / INPUT</span></div><div class="fields">
+<form id="form">
+<div class="field"><label for="payload">QRコードの内容</label><input id="payload" value="https://example.com/" maxlength="200" required autocomplete="off" spellcheck="false"><p class="hint">URL推奨・最大200 UTF-8バイト</p></div>
+<div class="field"><label for="type">一次元バーコードの方式</label><select id="type"><option value="code128">Code 128-C（数字）</option><option value="ean13">EAN-13（JAN形式）</option></select></div>
+<div class="field"><label for="digits">バーコードの内容</label><input id="digits" value="123456" inputmode="numeric" maxlength="16" required autocomplete="off"><p class="hint" id="digitsHint">2〜16桁、偶数桁の数字</p></div>
+<div class="twocol"><div class="field"><label for="height">縞模様の高さ</label><select id="height"><option value="8">8 modules</option><option value="10">10 modules</option><option value="12">12 modules</option><option value="14" selected>14 modules</option><option value="16">16 modules</option><option value="18">18 modules</option><option value="20">20 modules</option></select></div>
+<div class="field"><label for="level">誤り訂正レベル</label><select id="level"><option>L</option><option selected>M</option><option>Q</option><option>H</option></select></div></div>
+<button class="primary" type="submit" id="make">ハイブリッドコードを生成</button>
+</form><div class="presets"><button id="preset128">Code 128 試験例</button><button id="presetEAN">EAN-13 試験例</button></div><p id="state" aria-live="polite"></p>
+</div></section>
+<section class="panel"><div class="heading"><h2>生成結果</h2><span id="badge">02 / OUTPUT</span></div>
+<div class="resultbody">
+<div class="preview"><div class="codeframe"><canvas id="code" aria-label="生成されたハイブリッドコード"></canvas><svg id="overlay" preserveAspectRatio="none" aria-hidden="true"><rect id="highlight" fill="none" stroke="#e35036" stroke-width="0.7" stroke-dasharray="2 1"/></svg></div>
+<label class="tog"><input id="show" type="checkbox">バーコード領域を強調（表示のみ）</label>
+<div class="buttons"><button id="png">↓ PNG</button><button id="svg">↓ SVG</button><button id="json">↓ JSON</button></div>
+</div>
+<div class="readouts"><div class="readout"><small>QR CODE / 期待値</small><strong id="qrtext">—</strong></div><div class="readout mono"><small id="barlabel">CODE 128 / 期待値</small><strong id="bartext">—</strong></div><p class="note" id="verification">生成時に制約一致とRS符号を検査します。<br>スキャンは対応リーダーでお試しください。</p><p class="note" id="extra"></p></div>
+</div>
+<div class="metrics"><div class="metric"><small>QR version</small><strong id="version">—</strong></div><div class="metric"><small>モジュール数</small><strong id="size">—</strong></div><div class="metric"><small>生成時間</small><strong id="time">—</strong></div><div class="metric"><small>白黒の制約数</small><strong id="constraints">—</strong></div><div class="metric"><small>GF(2) 方程式の階数合計</small><strong id="rank">—</strong></div><div class="metric"><small>変更パディング語数</small><strong id="pads">—</strong></div></div>
+</section></main>
+<div class="info"><div><h3>QR とバーコードを同じ座標に</h3><ol><li>Code 128またはEAN-13の幅パターンを生成。</li><li>QRの機能パターンを避け、バーコードの帯を配置。</li><li>QRのデータ／誤り訂正語を連立方程式として解く。</li><li>通常のQR配置順序とマスクで完成コードを生成。</li></ol></div><div><h3>検証済みの2パターン</h3><p>付属のPNG試験例は、ZBarとZXing-C++の両方で、画像全体からQRと一次元バーコードの2つを検出できた。ブラウザ生成結果も同じアルゴリズムを使用。</p><p>PNGは1モジュール8px、SVGはベクター画像。ハイライトはエクスポートに含まれません。</p></div></div>
+<div class="warn"><strong>実験的な互換性について</strong><br>QR本体のパディング語を意図的に標準の交互パターンから変更しています。そのため完全なISO/IEC規格準拠ではありません。RS誤り訂正語は全ブロックで再計算しますが、非標準パディングを拒否するリーダーもあり得ます。印刷、実機のスマホ、レーザースキャナー、GS1品質検査は未検証です。本番の商品ラベルや決済用途には使用しないでください。</div>
+<footer>Hybrid Code Lab · Offline prototype · QR Code is a registered trademark of DENSO WAVE INC.</footer>
+</div>
+<script>
+/* QR block/alignment and Code 128 pattern table values sourced from ReportLab 4.4.9;
+#####################################################################################
+#
+#	Copyright (c) 2000-2024, ReportLab Inc.
+#	All rights reserved.
+#
+#	Redistribution and use in source and binary forms, with or without modification,
+#	are permitted provided that the following conditions are met:
+#
+#		*	Redistributions of source code must retain the above copyright notice,
+#			this list of conditions and the following disclaimer. 
+#		*	Redistributions in binary form must reproduce the above copyright notice,
+#			this list of conditions and the following disclaimer in the documentation
+#			and/or other materials provided with the distribution. 
+#		*	Neither the name of the company nor the names of its contributors may be
+#			used to endorse or promote products derived from this software without
+#			specific prior written permission. 
+#
+#	THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+#	ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+#	WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+#	IN NO EVENT SHALL THE OFFICERS OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
+#	INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
+#	TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+#	OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
+#	IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING
+#	IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+#	SUCH DAMAGE.
+#
+#####################################################################################
+
+*/
+// QR RS block dimensions and alignment coordinates (ISO/IEC 18004 tables)
+const BLOCKS=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]];
+const ALIGN=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]];
+const C128=["212222","222122","222221","121223","121322","131222","122213","122312","132212","221213","221312","231212","112232","122132","122231","113222","123122","123221","223211","221132","221231","213212","223112","312131","311222","321122","321221","312212","322112","322211","212123","212321","232121","111323","131123","131321","112313","132113","132311","211313","231113","231311","112133","112331","132131","113123","113321","133121","313121","211331","231131","213113","213311","213131","311123","311321","331121","312113","312311","332111","314111","221411","431111","111224","111422","121124","121421","141122","141221","112214","112412","122114","122411","142112","142211","241211","221114","413111","241112","134111","111242","121142","121241","114212","124112","124211","411212","421112","421211","212141","214121","412121","111143","111341","131141","114113","114311","411113","411311","113141","114131","311141","411131","211412","211214","211232","2331112"];
+/* Hybrid QR / linear barcode generator: no external runtime dependencies.
+ * Noncanonical QR pad codewords used deliberately; payload, RS parity and all function patterns are preserved.
+ */
+const LEVEL = {L:1,M:0,Q:3,H:2}, ORDER={L:0,M:1,Q:2,H:3};
+const EXP=new Uint8Array(512), LOG=new Uint8Array(256);
+for(let i=0,x=1;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&256)x^=0x11d;}
+for(let i=255;i<512;i++)EXP[i]=EXP[i-255];
+const mul=(a,b)=>a&&b?EXP[LOG[a]+LOG[b]]:0;
+const generators=new Map(), influences=new Map();
+function generator(n){
+ if(generators.has(n))return generators.get(n);
+ let p=[1];for(let i=0;i<n;i++){const q=new Uint8Array(p.length+1);for(let j=0;j<p.length;j++){q[j]^=p[j];q[j+1]^=mul(p[j],EXP[i]);}p=Array.from(q);}
+ generators.set(n,p);return p;
+}
+function rs(data,n){
+ const p=generator(n),r=new Uint8Array(n);
+ for(const b of data){const factor=b^r[0];r.copyWithin(0,1);r[n-1]=0;for(let j=0;j<n;j++)r[j]^=mul(p[j+1],factor);}
+ return r;
+}
+function coefficient(k,n){
+ const key=k+':'+n;if(influences.has(key))return influences.get(key);
+ const result=[]; for(let i=0;i<k;i++){const a=new Uint8Array(k);a[i]=1;result.push(rs(a,n));}
+ influences.set(key,result);return result;
+}
+function barcode(type,value){
+ if(type==='code128'){
+  if(!/^\d{2,16}$/.test(value)||value.length%2)throw Error('Code 128-Cは2〜16桁の偶数桁の数字を入力してください。');
+  let codes=[105];for(let i=0;i<value.length;i+=2)codes.push(Number(value.slice(i,i+2)));
+  let sum=codes[0];for(let i=1;i<codes.length;i++)sum+=i*codes[i];codes.push(sum%103,106);
+  let bits='';for(const c of codes){const pat=C128[c];for(let i=0;i<pat.length;i++)bits+=(i%2?'0':'1').repeat(Number(pat[i]));}
+  return {type,value,core:bits,quietL:10,quietR:10,codes};
+ }
+ if(type==='ean13'){
+  if(!/^\d{12,13}$/.test(value))throw Error('EAN-13は12桁（チェックデジット自動計算）または13桁の数字を入力してください。');
+  const base=value.slice(0,12);let s=0;for(let i=0;i<12;i++)s+=Number(base[i])*(i%2?3:1);const ck=(10-s%10)%10;
+  if(value.length===13&&Number(value[12])!==ck)throw Error('EAN-13のチェックデジットが一致しません。正しくは '+base+ck+' です。');
+  value=base+ck;
+  const L=['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
+  const parity=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+  const invert=s=>s.replace(/[01]/g,c=>c==='1'?'0':'1');
+  let bits='101';for(let i=1;i<=6;i++){const d=L[Number(value[i])];bits+=parity[Number(value[0])][i-1]==='L'?d:invert(d).split('').reverse().join('');}
+  bits+='01010';for(let i=7;i<=12;i++)bits+=invert(L[Number(value[i])]);bits+='101';
+  return {type,value,core:bits,quietL:11,quietR:7,codes:null};
+ }
+ throw Error('未対応のバーコード形式です。');
+}
+function maskbit(m,y,x){switch(m){case 0:return (x+y)%2===0;case 1:return y%2===0;case 2:return x%3===0;case 3:return (x+y)%3===0;case 4:return (Math.floor(y/2)+Math.floor(x/3))%2===0;case 5:return x*y%2+x*y%3===0;case 6:return (x*y%2+x*y%3)%2===0;case 7:return (x*y%3+(x+y)%2)%2===0;}}
+function qrLayout(version,level,mask){
+ const n=version*4+17;
+ const cells=Array.from({length:n},()=>new Uint8Array(n)), fn=Array.from({length:n},()=>new Uint8Array(n));
+ const set=(x,y,b)=>{if(x>=0&&x<n&&y>=0&&y<n){cells[y][x]=+!!b;fn[y][x]=1;}};
+ for(let i=0;i<n;i++){set(6,i,i%2===0);set(i,6,i%2===0);}
+ for(const [cx,cy] of [[3,3],[n-4,3],[3,n-4]])for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const r=Math.max(Math.abs(dx),Math.abs(dy));set(cx+dx,cy+dy,r!==2&&r!==4);}
+ const p=ALIGN[version-1];
+ for(let i=0;i<p.length;i++)for(let j=0;j<p.length;j++){if((i===0&&j===0)||(i===0&&j===p.length-1)||(i===p.length-1&&j===0))continue;
+  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(p[j]+dx,p[i]+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1);
+ }
+ const f=(LEVEL[level]<<3)|mask;let rem=f;
+ for(let i=0;i<10;i++)rem=(rem<<1)^((rem>>>9)*0x537);const fmt=((f<<10)|rem)^0x5412;
+ const b=i=>(fmt>>>i)&1;
+ for(let i=0;i<=5;i++)set(8,i,b(i));set(8,7,b(6));set(8,8,b(7));set(7,8,b(8));for(let i=9;i<15;i++)set(14-i,8,b(i));
+ for(let i=0;i<8;i++)set(n-1-i,8,b(i));for(let i=8;i<15;i++)set(8,n-15+i,b(i));set(8,n-8,1);
+ if(version>=7){let r=version;for(let i=0;i<12;i++)r=(r<<1)^((r>>>11)*0x1f25);const bits=(version<<12)|r;for(let i=0;i<18;i++){const a=n-11+i%3,b=Math.floor(i/3);set(a,b,(bits>>>i)&1);set(b,a,(bits>>>i)&1);}}
+ const coords=[], index=Array.from({length:n},()=>new Int32Array(n).fill(-1));
+ for(let right=n-1;right>=1;right-=2){if(right===6)right=5;const up=((right+1)&2)===0;for(let v=0;v<n;v++){const y=up?n-1-v:v;for(let j=0;j<2;j++){const x=right-j;if(!fn[y][x]){index[y][x]=coords.length;coords.push([x,y]);}}}}
+ return {n,cells,fn,coords,index};
+}
+function blocksFor(version,level){
+ const t=BLOCKS[(version-1)*4+ORDER[level]],blocks=[];
+ for(let i=0;i<t.length;i+=3)for(let j=0;j<t[i];j++)blocks.push({k:t[i+2],e:t[i+1]-t[i+2]});
+ let p=0;for(const b of blocks){b.offset=p;p+=b.k;}
+ const sequence=[];
+ for(let i=0;i<Math.max(...blocks.map(b=>b.k));i++)for(let j=0;j<blocks.length;j++)if(i<blocks[j].k)sequence.push({block:j,kind:'data',byte:i});
+ for(let i=0;i<Math.max(...blocks.map(b=>b.e));i++)for(let j=0;j<blocks.length;j++)if(i<blocks[j].e)sequence.push({block:j,kind:'ecc',byte:i});
+ return {blocks,sequence,capacity:p};
+}
+function prefixBytes(payload,version){
+ const bytes=new TextEncoder().encode(payload),bits=[];
+ const put=(v,k)=>{for(let i=k-1;i>=0;i--)bits.push((v>>>i)&1);};
+ put(4,4);put(bytes.length,version>=10?16:8);for(const b of bytes)put(b,8);put(0,4);while(bits.length%8)bits.push(0);
+ return Uint8Array.from({length:bits.length/8},(_,i)=>bits.slice(i*8,i*8+8).reduce((a,b)=>a*2+b,0));
+}
+function maskPenalty(c){
+ const n=c.length;let s=0,black=0;
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){black+=c[y][x];if(x&&y&&c[y][x]===c[y-1][x]&&c[y][x]===c[y][x-1]&&c[y][x]===c[y-1][x-1])s+=3;}
+ for(let axis=0;axis<2;axis++)for(let i=0;i<n;i++){let run=0,last=-1,pattern=0;for(let j=0;j<n;j++){const b=axis?c[j][i]:c[i][j];if(last!==b){if(run>=5)s+=run-2;run=1;last=b;}else run++;pattern=((pattern<<1)|b)&2047;if(j>=10&&(pattern===0x05d||pattern===0x5d0))s+=40;}if(run>=5)s+=run-2;}
+ s+=Math.floor(Math.abs(black*20-n*n*10)/(n*n))*10;return s;
+}
+// Solve a bit-linear system with a high-pivot Gaussian basis. Free variables stay zero.
+function solve(rows){
+ const basis=new Map();
+ for(let {a,b} of rows){while(a){const p=a.toString(2).length-1;const old=basis.get(p);if(!old){basis.set(p,{a,b});break;}a^=old.a;b^=old.b;}if(a===0n&&b)return null;}
+ let solution=0n;
+ for(let [p,{a,b}] of [...basis].sort((x,y)=>x[0]-y[0])){let v=a&solution;while(v){b^=1;v&=v-1n;}if(b)solution|=1n<<BigInt(p);}
+ return {solution,rank:basis.size};
+}
+function buildBlock(b,requests,prefix){
+ const data=new Uint8Array(b.k),pinned=new Uint8Array(b.k);
+ for(let i=0;i<b.k;i++){
+  const offset=b.offset+i;
+  // Start with the canonical alternation; solver changes only pad bytes.
+  data[i]=offset<prefix.length?prefix[offset]:(offset-prefix.length)%2===0?0xec:0x11;
+  if(offset<prefix.length)pinned[i]=255;
+ }
+ const eccReq=[];let direct=0;
+ for(const q of requests){if(q.kind==='ecc'){eccReq.push(q);continue;}const bit=1<<q.bit;
+  if((pinned[q.byte]&bit)&&((data[q.byte]>>>q.bit)&1)!==q.need)return null;
+  pinned[q.byte]|=bit;data[q.byte]=(data[q.byte]&~bit)|(q.need<<q.bit);direct++;
+ }
+ let parity=rs(data,b.e),rank=0;
+ const vars=[];for(let i=0;i<b.k;i++)for(let k=0;k<8;k++)if(!(pinned[i]&(1<<k)))vars.push([i,k]);
+ if(eccReq.length){
+  const rows=eccReq.map(q=>({a:0n,b:((parity[q.byte]>>>q.bit)&1)^q.need}));
+  const coeff=coefficient(b.k,b.e);
+  for(let t=0;t<vars.length;t++){const [i,k]=vars[t],bit=1n<<BigInt(t);for(let j=0;j<eccReq.length;j++){const q=eccReq[j];if((mul(coeff[i][q.byte],1<<k)>>>q.bit)&1)rows[j].a|=bit;}}
+  const result=solve(rows);if(!result)return null;rank=result.rank;
+  for(let t=0;t<vars.length;t++)if((result.solution>>BigInt(t))&1n){const [i,k]=vars[t];data[i]^=1<<k;}
+  parity=rs(data,b.e);
+ }
+ for(const q of eccReq)if(((parity[q.byte]>>>q.bit)&1)!==q.need)throw Error('internal parity constraint error');
+ let changed=0;for(let i=0;i<b.k;i++){const offset=b.offset+i;if(offset>=prefix.length&&data[i]!==((offset-prefix.length)%2===0?0xec:0x11))changed++;}
+ return {data,parity,changed,rank,direct,eccConstraints:eccReq.length};
+}
+function generate(opts){
+ const start=typeof performance!=='undefined'?performance.now():Date.now();
+ const payload=String(opts.payload||''),type=opts.type||'code128',level=opts.level||'M',height=Number(opts.height||14);
+ if(!payload||new TextEncoder().encode(payload).length>200)throw Error('QRデータは1〜200 UTF-8バイトで指定してください。');
+ if(!ORDER.hasOwnProperty(level)||!Number.isInteger(height)||height<6||height>20)throw Error('不正なパラメータです。');
+ const bar=barcode(type,String(opts.barcode)),stripe='0'.repeat(bar.quietL)+bar.core+'0'.repeat(bar.quietR),w=stripe.length;
+ const min=Math.max(10,Math.ceil((w+9-17)/4));
+ let tried=0;
+ for(let version=min;version<=40;version++){
+  const model=blocksFor(version,level),prefix=prefixBytes(payload,version);if(prefix.length>model.capacity)continue;
+  const init=qrLayout(version,level,0),n=init.n,geoms=[];
+  // Barcode quiet zones must be part of the constrained stripe; QR functions untouched.
+  for(let y=10;y+height<=n-9;y++){for(let x=8;x+w<=n;x++){
+   let ok=true;for(let dy=0;dy<height&&ok;dy++)for(let dx=0;dx<w;dx++){const bit=init.index[y+dy][x+dx];if(bit<0||bit>=model.sequence.length*8){ok=false;break;}}
+   if(ok)geoms.push({x,y,d:Math.abs(y+height/2-n/2)+Math.abs(x+w/2-n/2)*0.7});
+  }}
+  geoms.sort((a,b)=>a.d-b.d);
+  for(const {x,y} of geoms.slice(0,90)){
+   const geometry=[];
+   for(let dy=0;dy<height;dy++)for(let dx=0;dx<w;dx++){
+    const yy=y+dy,xx=x+dx,i=init.index[yy][xx],ref=model.sequence[i>>3];
+    geometry.push({...ref,bit:7-(i&7),xx,yy,target:Number(stripe[dx])});
+   }
+   const candidates=[];
+   for(let mask=0;mask<8;mask++){
+    tried++;
+    const req=Array.from({length:model.blocks.length},()=>[]);let ok=true;
+    for(const q of geometry){const need=q.target^+maskbit(mask,q.yy,q.xx);const block=model.blocks[q.block],offset=block.offset+q.byte;
+     if(q.kind==='data'&&offset<prefix.length&&((prefix[offset]>>>q.bit)&1)!==need){ok=false;break;}
+     req[q.block].push({kind:q.kind,byte:q.byte,bit:q.bit,need});
+    }
+    if(!ok)continue;
+    const blocks=[];
+    for(let j=0;j<model.blocks.length;j++){const b=buildBlock(model.blocks[j],req[j],prefix);if(!b){ok=false;break;}blocks.push(b);}
+    if(!ok)continue;
+    const cw=model.sequence.map(q=>q.kind==='data'?blocks[q.block].data[q.byte]:blocks[q.block].parity[q.byte]);
+    const layout=qrLayout(version,level,mask);
+    for(let i=0;i<layout.coords.length;i++){const [xx,yy]=layout.coords[i];layout.cells[yy][xx]=(i<cw.length*8?(cw[i>>3]>>>(7-(i&7)))&1:0)^+maskbit(mask,yy,xx);}
+    for(let dy=0;dy<height;dy++)for(let dx=0;dx<w;dx++)if(layout.cells[y+dy][x+dx]!==Number(stripe[dx]))throw Error('stripe invariant failed');
+    const rank=blocks.reduce((s,b)=>s+b.rank,0),direct=blocks.reduce((s,b)=>s+b.direct,0),eccConstraints=blocks.reduce((s,b)=>s+b.eccConstraints,0);
+    candidates.push({matrix:layout.cells.map(a=>Array.from(a)),version,n,mask,level,payload,bar,region:{x,y,w,h:height,barStart:x+bar.quietL,barWidth:bar.core.length},constraints:w*height,rank,direct,eccConstraints,changedPads:blocks.reduce((s,b)=>s+b.changed,0),dataCodewords:model.capacity,rsBlocks:model.blocks.length,totalCodewords:cw.length,score:maskPenalty(layout.cells),codewords:cw});
+   }
+   if(candidates.length){candidates.sort((a,b)=>a.score-b.score);const r=candidates[0];r.ms=Math.round(((typeof performance!=='undefined'?performance.now():Date.now())-start)*10)/10;r.tried=tried;return r;}
+  }
+ }
+ throw Error('制約を満たす組み合わせが見つかりません。バーコードを短くする／高さや誤り訂正レベルを変更してください。');
+}
+if(typeof module!=='undefined')module.exports={generate,barcode,rs,qrLayout,blocksFor,prefixBytes};
+
+</script>
+<script>
+const $=id=>document.getElementById(id);
+let current=null;
+function changeType(reset=true){
+ const e=$('type').value==='ean13';$('digitsHint').textContent=e?'12桁ならチェックデジットを自動計算／13桁は検証':'2〜16桁、偶数桁の数字';$('digits').maxLength=e?13:16;
+ if(reset){$('digits').value=e?'490123456789':'123456';$('height').value=e?'16':'14';}
+}
+function draw(r){
+ const N=r.n+8,S=8,c=$('code');c.width=c.height=N*S;const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#000';
+ for(let y=0;y<r.n;y++)for(let x=0;x<r.n;x++)if(r.matrix[y][x])ctx.fillRect((x+4)*S,(y+4)*S,S,S);
+ $('overlay').setAttribute('viewBox','0 0 '+N+' '+N);const {x,y,w,h}=r.region;for(const [k,v] of Object.entries({x:x+4,y:y+4,width:w,height:h}))$('highlight').setAttribute(k,v);
+ $('qrtext').textContent=r.payload;$('barlabel').textContent=r.bar.type==='ean13'?'EAN-13 / 期待値':'CODE 128 / 期待値';$('bartext').textContent=r.bar.value;
+ $('version').textContent='v'+r.version+'-'+r.level;$('size').textContent=r.n+'×'+r.n;$('time').textContent=r.ms+' ms';$('constraints').textContent=r.constraints.toLocaleString('ja-JP');$('rank').textContent=r.rank.toLocaleString('ja-JP');$('pads').textContent=r.changedPads.toLocaleString('ja-JP');
+ $('badge').textContent='MASK '+r.mask+' · '+r.rsBlocks+' RS BLOCKS';
+ const verified=r.payload==='https://example.com/'&&r.level==='M'&&((r.bar.type==='ean13'&&r.bar.value==='4901234567894'&&r.region.h===16)||(r.bar.type==='code128'&&r.bar.value==='123456'&&r.region.h===14));
+ $('verification').textContent=verified?'この試験例はZBar・ZXing-C++で両方式の読み取りを確認済み。':'制約がすべて一致し、RS符号を再計算しました。新しい入力については実機での読み取りを確認してください。';
+ $('extra').textContent='帯の高さ '+r.region.h+' modules／幅 '+r.region.w+' modules（左右の余白込み）';
+}
+function run(){
+ $('make').disabled=true;$('state').className='';$('state').textContent='白黒パターンを計算中…';
+ setTimeout(()=>{try{const r=generate({payload:$('payload').value,type:$('type').value,barcode:$('digits').value,height:Number($('height').value),level:$('level').value});current=r;draw(r);$('state').textContent='✓ 生成完了：全制約一致、RS符号を再計算。';}catch(e){$('state').className='error';$('state').textContent=e.message;}finally{$('make').disabled=false;}},30);
+}
+$('form').addEventListener('submit',e=>{e.preventDefault();run();});$('type').addEventListener('change',()=>changeType());
+function preset(t){$('type').value=t;changeType();$('payload').value='https://example.com/';$('level').value='M';run();}
+$('preset128').onclick=()=>preset('code128');$('presetEAN').onclick=()=>preset('ean13');
+$('show').onchange=()=>{$('overlay').style.display=$('show').checked?'block':'none';};
+function download(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);}
+$('png').onclick=()=>{if(current)$('code').toBlob(b=>download('hybrid-'+current.bar.type+'.png',b),'image/png')};
+$('svg').onclick=()=>{if(!current)return;const r=current,N=r.n+8,parts=[];for(let y=0;y<r.n;y++)for(let x=0;x<r.n;x++)if(r.matrix[y][x])parts.push('M'+(x+4)+' '+(y+4)+'h1v1h-1z');download('hybrid-'+r.bar.type+'.svg',new Blob(['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+N+' '+N+'" shape-rendering="crispEdges"><rect width="'+N+'" height="'+N+'" fill="white"/><path d="'+parts.join('')+'" fill="black"/></svg>'],{type:'image/svg+xml'}));};
+$('json').onclick=()=>{if(current)download('hybrid-'+current.bar.type+'.json',new Blob([JSON.stringify(current,null,2)],{type:'application/json'}));};
+run();
+</script>
+</body></html>

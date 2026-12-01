@@ -1,0 +1,205 @@
+[
+  {
+    "name": "code128",
+    "qr": [
+      {
+        "type": "QR-Code",
+        "data": "https://example.com/"
+      }
+    ],
+    "barcode": [
+      {
+        "type": "CODE-128",
+        "data": "123456"
+      }
+    ],
+    "auto": [
+      {
+        "type": "QR-Code",
+        "data": "https://example.com/"
+      },
+      {
+        "type": "CODE-128",
+        "data": "123456"
+      }
+    ],
+    "size": [
+      872,
+      872
+    ]
+  },
+  {
+    "name": "ean13",
+    "qr": [
+      {
+        "type": "QR-Code",
+        "data": "https://example.com/"
+      }
+    ],
+    "barcode": [
+      {
+        "type": "EAN-13",
+        "data": "4901234567894"
+      }
+    ],
+    "auto": [
+      {
+        "type": "QR-Code",
+        "data": "https://example.com/"
+      },
+      {
+        "type": "EAN-13",
+        "data": "4901234567894"
+      }
+    ],
+    "size": [
+      1064,
+      1064
+    ]
+  },
+  {
+    "name": "code128_short",
+    "qr": [
+      {
+        "type": "QR-Code",
+        "data": "https://qiita.com/"
+      }
+    ],
+    "barcode": [
+      {
+        "type": "CODE-128",
+        "data": "42"
+      }
+    ],
+    "auto": [
+      {
+        "type": "QR-Code",
+        "data": "https://qiita.com/"
+      },
+      {
+        "type": "CODE-128",
+        "data": "42"
+      }
+    ],
+    "size": [
+      712,
+      712
+    ]
+  },
+  {
+    "name": "code128_long",
+    "qr": [
+      {
+        "type": "QR-Code",
+        "data": "https://example.com/products/0123456789"
+      }
+    ],
+    "barcode": [
+      {
+        "type": "CODE-128",
+        "data": "012345678901"
+      }
+    ],
+    "auto": [
+      {
+        "type": "QR-Code",
+        "data": "https://example.com/products/0123456789"
+      },
+      {
+        "type": "CODE-128",
+        "data": "012345678901"
+      }
+    ],
+    "size": [
+      1256,
+      1256
+    ]
+  },
+  {
+    "name": "ean13_q",
+    "qr": [
+      {
+        "type": "QR-Code",
+        "data": "https://example.com/catalog"
+      }
+    ],
+    "barcode": [
+      {
+        "type": "EAN-13",
+        "data": "9781234567897"
+      }
+    ],
+    "auto": [
+      {
+        "type": "QR-Code",
+        "data": "https://example.com/catalog"
+      },
+      {
+        "type": "ISBN-13",
+        "data": "9781234567897"
+      }
+    ],
+    "size": [
+      1256,
+      1256
+    ]
+  },
+  {
+    "name": "japanese",
+    "qr": [
+      {
+        "type": "QR-Code",
+        "data": "こんにちは、Qiita！"
+      }
+    ],
+    "barcode": [
+      {
+        "type": "CODE-128",
+        "data": "1234"
+      }
+    ],
+    "auto": [
+      {
+        "type": "QR-Code",
+        "data": "こんにちは、Qiita！"
+      },
+      {
+        "type": "CODE-128",
+        "data": "1234"
+      }
+    ],
+    "size": [
+      872,
+      872
+    ]
+  },
+  {
+    "name": "code128_h",
+    "qr": [
+      {
+        "type": "QR-Code",
+        "data": "https://example.com/test"
+      }
+    ],
+    "barcode": [
+      {
+        "type": "CODE-128",
+        "data": "20261202"
+      }
+    ],
+    "auto": [
+      {
+        "type": "QR-Code",
+        "data": "https://example.com/test"
+      },
+      {
+        "type": "CODE-128",
+        "data": "20261202"
+      }
+    ],
+    "size": [
+      1000,
+      1000
+    ]
+  }
+]

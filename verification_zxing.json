@@ -1,0 +1,107 @@
+[
+  {
+    "name": "code128",
+    "decoded": [
+      {
+        "type": "QRCode",
+        "data": "https://example.com/",
+        "valid": true
+      },
+      {
+        "type": "Code128",
+        "data": "123456",
+        "valid": true
+      }
+    ]
+  },
+  {
+    "name": "ean13",
+    "decoded": [
+      {
+        "type": "QRCode",
+        "data": "https://example.com/",
+        "valid": true
+      },
+      {
+        "type": "EAN-13",
+        "data": "4901234567894",
+        "valid": true
+      }
+    ]
+  },
+  {
+    "name": "code128_short",
+    "decoded": [
+      {
+        "type": "QRCode",
+        "data": "https://qiita.com/",
+        "valid": true
+      },
+      {
+        "type": "Code128",
+        "data": "42",
+        "valid": true
+      }
+    ]
+  },
+  {
+    "name": "code128_long",
+    "decoded": [
+      {
+        "type": "QRCode",
+        "data": "https://example.com/products/0123456789",
+        "valid": true
+      },
+      {
+        "type": "Code128",
+        "data": "012345678901",
+        "valid": true
+      }
+    ]
+  },
+  {
+    "name": "ean13_q",
+    "decoded": [
+      {
+        "type": "QRCode",
+        "data": "https://example.com/catalog",
+        "valid": true
+      },
+      {
+        "type": "EAN-13",
+        "data": "9781234567897",
+        "valid": true
+      }
+    ]
+  },
+  {
+    "name": "japanese",
+    "decoded": [
+      {
+        "type": "QRCode",
+        "data": "こんにちは、Qiita！",
+        "valid": true
+      },
+      {
+        "type": "Code128",
+        "data": "1234",
+        "valid": true
+      }
+    ]
+  },
+  {
+    "name": "code128_h",
+    "decoded": [
+      {
+        "type": "QRCode",
+        "data": "https://example.com/test",
+        "valid": true
+      },
+      {
+        "type": "Code128",
+        "data": "20261202",
+        "valid": true
+      }
+    ]
+  }
+]

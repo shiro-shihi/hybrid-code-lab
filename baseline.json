@@ -1,0 +1,46 @@
+[
+  {
+    "input": "code128",
+    "changed_modules": 659,
+    "changed_codewords": 182,
+    "blocks_over_threshold": 4,
+    "blocks": 17,
+    "max_errors_in_block": 16,
+    "max_correction_per_block": 13,
+    "zbar_qr": [],
+    "zxing": [
+      {
+        "type": "Code128",
+        "data": "123456",
+        "valid": true
+      }
+    ]
+  },
+  {
+    "input": "ean13",
+    "changed_modules": 912,
+    "changed_codewords": 257,
+    "blocks_over_threshold": 0,
+    "blocks": 25,
+    "max_errors_in_block": 14,
+    "max_correction_per_block": 14,
+    "zbar_qr": [
+      {
+        "type": "QR-Code",
+        "data": "https://example.com/"
+      }
+    ],
+    "zxing": [
+      {
+        "type": "QRCode",
+        "data": "https://example.com/",
+        "valid": true
+      },
+      {
+        "type": "EAN-13",
+        "data": "4901234567894",
+        "valid": true
+      }
+    ]
+  }
+]
